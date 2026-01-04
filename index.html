@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planner Pessoal</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2563eb">
+
+<style>
+:root{
+  --bg:#f8fafc;--card:#ffffff;--text:#0f172a;--muted:#475569;
+  --primary:#2563eb;--border:#e5e7eb;--shadow:0 10px 26px rgba(0,0,0,.08);
+  --skip-bg:#fff7ed;--skip-text:#9a3412;
+}
+[data-theme="dark"]{
+  --bg:#0b1220;--card:#111827;--text:#e5e7eb;--muted:#94a3b8;
+  --border:#1f2937;--shadow:0 18px 40px rgba(0,0,0,.45);
+  --skip-bg:#2a1f14;--skip-text:#fdba74;
+}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text)}
+body.modal-open{overflow:hidden}
+
+.app{max-width:720px;margin:auto;padding:18px 14px 90px}
+
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:22px;margin:0}
+.theme-btn{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 10px}
+
+.top-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.summary-box{background:var(--card);border-radius:16px;padding:12px;border:1px solid var(--border);box-shadow:var(--shadow)}
+
+.quick-list{background:var(--card);border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:14px}
+.quick-item{display:flex;justify-content:space-between;padding:12px;cursor:pointer}
+.quick-item small{color:var(--muted)}
+
+.task{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:16px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow);margin-bottom:10px;cursor:pointer}
+.task.done{opacity:.55;text-decoration:line-through}
+
+.check{width:22px;height:22px;border-radius:50%;border:2px solid var(--primary);display:flex;align-items:center;justify-content:center}
+.check.checked{background:var(--primary);color:white}
+
+.bottom-tabs{
+  position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+  width:calc(100% - 28px);max-width:720px;
+  display:flex;gap:8px;padding:10px;
+  border-radius:20px;border:1px solid var(--border);
+  background:rgba(255,255,255,.7);
+  backdrop-filter:blur(14px);
+}
+[data-theme="dark"] .bottom-tabs{background:rgba(17,24,39,.7)}
+.tab{flex:1;padding:10px;border-radius:14px;border:none;background:transparent}
+.tab.active{background:var(--primary);color:white}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100}
+.modal.show{display:flex}
+.modal-content{
+  background:var(--card);
+  border-radius:18px;
+  padding:20px;
+  width:92%;
+  max-width:560px;
+  max-height:85vh;
+  display:flex;
+  flex-direction:column;
+}
+.modal-body{overflow-y:auto;margin-top:10px}
+
+.log{
+  display:grid;
+  grid-template-columns:170px 1fr auto;
+  gap:8px;
+  padding:8px;
+  border-bottom:1px solid var(--border)
+}
+.log.skipped{
+  background:var(--skip-bg);
+  color:var(--skip-text);
+  border-radius:8px;
+}
+.log-time{font-size:13px;color:var(--muted)}
+.log-add{cursor:pointer;font-weight:600}
+
+.badge{
+  display:inline-block;padding:6px 10px;border-radius:999px;
+  background:#e0e7ff;color:#1e3a8a;font-size:13px;font-weight:600;margin:4px 6px 8px 0
+}
+[data-theme="dark"] .badge{background:#1e293b;color:#e0e7ff}
+
+.modal-actions{display:flex;gap:10px;margin-top:12px}
+button.primary{background:var(--primary);color:white;border:none;padding:10px 14px;border-radius:12px}
+button.secondary{background:transparent;border:1px solid var(--border);padding:10px 14px;border-radius:12px}
+.empty{padding:14px;text-align:center;color:var(--muted)}
+em{color:var(--muted)}
+
+input,select,textarea{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--text);
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <h1>Planner Pessoal</h1>
+  <button class="theme-btn" id="theme">🌙</button>
+</header>
+
+<div class="top-summary">
+  <div class="summary-box" id="sumToday"><strong>Hoje</strong></div>
+  <div class="summary-box" id="sumTomorrow"><strong>Amanhã</strong></div>
+</div>
+
+<div class="quick-list">
+  <div class="quick-item" onclick="openCreateModal()">
+    <span>Registrar nova tarefa</span>
+    <small>Click to register</small>
+  </div>
+</div>
+
+<div id="tasks"></div>
+</div>
+
+<div class="bottom-tabs">
+  <button class="tab active" data-tab="today">Hoje</button>
+  <button class="tab" data-tab="all">Todas</button>
+</div>
+
+<div class="modal" id="taskModal">
+  <div class="modal-content">
+    <h3 id="taskTitle"></h3>
+    <p id="taskMeta"></p>
+    <div id="taskStats"></div>
+    <div class="modal-body" id="taskLogs"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="skipBtn">Ignorar hoje</button>
+      <button class="primary" id="reopenBtn">Reabrir</button>
+      <button class="primary" onclick="closeModal('taskModal')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="createModal">
+  <div class="modal-content">
+    <h3>Nova tarefa</h3>
+    <input id="newTitle" placeholder="Descrição da tarefa">
+    <select id="newRepeat">
+      <option value="once">Única</option>
+      <option value="daily">Diária</option>
+      <option value="weekly">Semanal</option>
+      <option value="biweekly">Quinzenal</option>
+      <option value="monthly">Mensal</option>
+    </select>
+    <div class="modal-actions">
+      <button class="primary" onclick="createTask()">Salvar</button>
+      <button class="secondary" onclick="closeModal('createModal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="noteModal">
+  <div class="modal-content">
+    <h3>Observação</h3>
+    <textarea id="noteText" rows="4" placeholder="Opcional"></textarea>
+    <div class="modal-actions">
+      <button class="primary" onclick="saveNote()">Salvar</button>
+      <button class="secondary" onclick="closeModal('noteModal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+let theme=localStorage.getItem("theme")||"light";
+let activeTab="today";
+let currentTask=null;
+let currentLogId=null;
+document.body.dataset.theme=theme;
+
+document.getElementById("theme").onclick=()=>{
+  theme=theme==="light"?"dark":"light";
+  document.body.dataset.theme=theme;
+  localStorage.setItem("theme",theme);
+};
+
+document.querySelectorAll(".tab").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    activeTab=b.dataset.tab;
+    render();
+  };
+});
+
+function nextDue(t){
+  const base=t.lastDone?new Date(t.lastDone):new Date(t.createdAt);
+  const d=new Date(base);
+  if(t.repeat==="daily")d.setDate(d.getDate()+1);
+  if(t.repeat==="weekly")d.setDate(d.getDate()+7);
+  if(t.repeat==="biweekly")d.setDate(d.getDate()+14);
+  if(t.repeat==="monthly")d.setDate(d.getDate()+30);
+  return d;
+}
+function isToday(d){return d.toDateString()===new Date().toDateString()}
+
+function streak(t){
+  const days=[...new Set(t.logs.filter(l=>!l.skipped).map(l=>new Date(l.date).toDateString()))].sort();
+  let cur=0,max=0;
+  for(let i=days.length-1;i>=0;i--){
+    const d=new Date(days[i]),p=new Date(days[i-1]||0);
+    if(i===days.length-1||(d-p)===86400000){cur++;max=Math.max(max,cur)}else break;
+  }
+  return{cur,max};
+}
+
+function save(){localStorage.setItem("tasks",JSON.stringify(tasks));render()}
+
+function render(){
+  const list=document.getElementById("tasks");
+  const st=document.getElementById("sumToday");
+  const sm=document.getElementById("sumTomorrow");
+  list.innerHTML="";st.innerHTML="<strong>Hoje</strong>";sm.innerHTML="<strong>Amanhã</strong>";
+
+  const tom=new Date();tom.setDate(new Date().getDate()+1);
+
+  tasks.forEach(t=>{
+    if(!t.done&&isToday(nextDue(t)))st.innerHTML+=`<div>${t.title}</div>`;
+    if(nextDue(t).toDateString()===tom.toDateString())sm.innerHTML+=`<div>${t.title}</div>`;
+  });
+
+  let visible=false;
+  tasks.forEach(t=>{
+    if(activeTab==="today"&&!isToday(nextDue(t)))return;
+    if(activeTab==="today"&&t.done)return;
+    visible=true;
+
+    const div=document.createElement("div");
+    div.className="task"+(t.done?" done":"");
+    div.onclick=()=>openTaskModal(t);
+
+    const check=document.createElement("div");
+    check.className="check"+(t.done?" checked":"");
+    check.innerHTML=t.done?"✓":"";
+    check.onclick=e=>{
+      e.stopPropagation();
+      t.done=!t.done;
+      if(t.done){
+        const n=Date.now();
+        t.lastDone=new Date(n).toISOString();
+        t.logs.push({id:n,date:new Date(n).toISOString(),note:"",skipped:false});
+      }
+      save();
+    };
+
+    div.innerHTML=`<strong>${t.title}</strong>`;
+    div.appendChild(check);
+    list.appendChild(div);
+  });
+
+  if(!visible)list.innerHTML=`<div class="empty">Nada para hoje.</div>`;
+}
+
+function openTaskModal(t){
+  currentTask=t;
+  document.getElementById("taskTitle").textContent=t.title;
+  document.getElementById("taskMeta").textContent=`Criada em ${new Date(t.createdAt).toLocaleString("pt-BR")} | ${t.repeat}`;
+  const s=streak(t);
+  document.getElementById("taskStats").innerHTML=`<span class="badge">Streak atual: ${s.cur}</span><span class="badge">Maior streak: ${s.max}</span>`;
+
+  const logs=document.getElementById("taskLogs");
+  logs.innerHTML="";
+  if(t.logs.length===0){
+    logs.innerHTML=`<div class="empty">Nenhum registro ainda.</div>`;
+  }else{
+    [...t.logs].reverse().forEach(l=>{
+      const row=document.createElement("div");
+      row.className="log"+(l.skipped?" skipped":"");
+      row.innerHTML=`
+        <div class="log-time">${new Date(l.date).toLocaleString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
+        <div>${l.note||"<em>Sem observação</em>"}</div>
+        <div class="log-add">+</div>
+      `;
+      row.querySelector(".log-add").onclick=()=>{
+        currentLogId=l.id;
+        document.getElementById("noteText").value=l.note||"";
+        openModal("noteModal");
+      };
+      logs.appendChild(row);
+    });
+  }
+
+  document.getElementById("skipBtn").onclick=()=>{
+    const n=Date.now();
+    t.done=true;
+    t.lastDone=new Date(n).toISOString();
+    t.logs.push({id:n,date:new Date(n).toISOString(),note:"",skipped:true});
+    closeModal("taskModal");
+    save();
+  };
+
+  document.getElementById("reopenBtn").style.display=t.done?"block":"none";
+  document.getElementById("reopenBtn").onclick=()=>{t.done=false;save();closeModal("taskModal")};
+  openModal("taskModal");
+}
+
+function saveNote(){
+  if(!currentTask||currentLogId===null)return;
+  const log=currentTask.logs.find(l=>l.id===currentLogId);
+  if(log)log.note=document.getElementById("noteText").value;
+  currentLogId=null;
+  closeModal("noteModal");
+  save();
+  openTaskModal(currentTask);
+}
+
+function openModal(id){
+  document.body.classList.add("modal-open");
+  document.getElementById(id).classList.add("show");
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove("show");
+  document.body.classList.remove("modal-open");
+}
+function openCreateModal(){openModal("createModal")}
+
+function createTask(){
+  const title=document.getElementById("newTitle").value.trim();
+  const repeat=document.getElementById("newRepeat").value;
+  if(!title)return;
+  tasks.push({title,repeat,createdAt:new Date().toISOString(),lastDone:null,done:false,logs:[]});
+  closeModal("createModal");
+  save();
+}
+
+render();
+</script>
+</body>
+</html>

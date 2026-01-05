@@ -68,6 +68,8 @@ h1{font-size:22px;margin:0}
 }
 .modal-body{overflow-y:auto;margin-top:10px}
 
+.form-stack{display:flex;flex-direction:column;gap:14px}
+
 .log{
   display:grid;
   grid-template-columns:170px 1fr auto;
@@ -89,7 +91,7 @@ h1{font-size:22px;margin:0}
 }
 [data-theme="dark"] .badge{background:#1e293b;color:#e0e7ff}
 
-.modal-actions{display:flex;gap:10px;margin-top:12px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
 button.primary{background:var(--primary);color:white;border:none;padding:10px 14px;border-radius:12px}
 button.secondary{background:transparent;border:1px solid var(--border);padding:10px 14px;border-radius:12px}
 .empty{padding:14px;text-align:center;color:var(--muted)}
@@ -97,11 +99,13 @@ em{color:var(--muted)}
 
 input,select,textarea{
   width:100%;
-  padding:12px;
+  padding:14px;
+  min-height:48px;
   border-radius:12px;
   border:1px solid var(--border);
   background:transparent;
   color:var(--text);
+  font-size:16px;
 }
 </style>
 </head>
@@ -151,14 +155,16 @@ input,select,textarea{
 <div class="modal" id="createModal">
   <div class="modal-content">
     <h3>Nova tarefa</h3>
-    <input id="newTitle" placeholder="Descrição da tarefa">
-    <select id="newRepeat">
-      <option value="once">Única</option>
-      <option value="daily">Diária</option>
-      <option value="weekly">Semanal</option>
-      <option value="biweekly">Quinzenal</option>
-      <option value="monthly">Mensal</option>
-    </select>
+    <div class="form-stack">
+      <input id="newTitle" placeholder="Descrição da tarefa">
+      <select id="newRepeat">
+        <option value="once">Única</option>
+        <option value="daily">Diária</option>
+        <option value="weekly">Semanal</option>
+        <option value="biweekly">Quinzenal</option>
+        <option value="monthly">Mensal</option>
+      </select>
+    </div>
     <div class="modal-actions">
       <button class="primary" onclick="createTask()">Salvar</button>
       <button class="secondary" onclick="closeModal('createModal')">Cancelar</button>

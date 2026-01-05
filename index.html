@@ -2,7 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="viewport"
+content="width=device-width,
+initial-scale=1.0,
+maximum-scale=1.0,
+user-scalable=no">
+
 <title>Planner Pessoal</title>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +17,8 @@
 <style>
 :root{
   --bg:#f8fafc;--card:#ffffff;--text:#0f172a;--muted:#475569;
-  --primary:#2563eb;--border:#e5e7eb;--shadow:0 10px 26px rgba(0,0,0,.08);
+  --primary:#2563eb;--danger:#dc2626;
+  --border:#e5e7eb;--shadow:0 10px 26px rgba(0,0,0,.08);
   --skip-bg:#fff7ed;--skip-text:#9a3412;
 }
 [data-theme="dark"]{
@@ -91,9 +98,11 @@ h1{font-size:22px;margin:0}
 }
 [data-theme="dark"] .badge{background:#1e293b;color:#e0e7ff}
 
-.modal-actions{display:flex;gap:10px;margin-top:16px}
-button.primary{background:var(--primary);color:white;border:none;padding:10px 14px;border-radius:12px}
-button.secondary{background:transparent;border:1px solid var(--border);padding:10px 14px;border-radius:12px}
+.modal-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.primary{background:var(--primary);color:white;border:none;padding:12px 14px;border-radius:12px;font-size:16px}
+button.secondary{background:transparent;border:1px solid var(--border);padding:12px 14px;border-radius:12px;font-size:16px}
+button.danger{background:var(--danger);color:white;border:none;padding:12px 14px;border-radius:12px;font-size:16px}
+
 .empty{padding:14px;text-align:center;color:var(--muted)}
 em{color:var(--muted)}
 
@@ -147,7 +156,8 @@ input,select,textarea{
     <div class="modal-actions">
       <button class="secondary" id="skipBtn">Ignorar hoje</button>
       <button class="primary" id="reopenBtn">Reabrir</button>
-      <button class="primary" onclick="closeModal('taskModal')">Fechar</button>
+      <button class="danger" onclick="deleteTask()">Excluir tarefa</button>
+      <button class="secondary" onclick="closeModal('taskModal')">Fechar</button>
     </div>
   </div>
 </div>
@@ -315,6 +325,14 @@ function openTaskModal(t){
   document.getElementById("reopenBtn").style.display=t.done?"block":"none";
   document.getElementById("reopenBtn").onclick=()=>{t.done=false;save();closeModal("taskModal")};
   openModal("taskModal");
+}
+
+function deleteTask(){
+  if(!currentTask)return;
+  tasks=tasks.filter(t=>t!==currentTask);
+  currentTask=null;
+  closeModal("taskModal");
+  save();
 }
 
 function saveNote(){
